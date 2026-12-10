@@ -32,50 +32,63 @@ jobs:
       - name: Configure Keystore & Export Presets
         run: |
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore "$GITHUB_WORKSPACE/debug.keystore" -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
-          mkdir -p ~/.config/godot
-          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
-          [gd_resource type="EditorSettings" format=3]
+          python3 -c '
+          import os
+          ws = os.environ["GITHUB_WORKSPACE"]
+          sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "/usr/local/lib/android/sdk"
+          os.makedirs(os.path.expanduser("~/.config/godot"), exist_ok=True)
+          with open(os.path.expanduser("~/.config/godot/editor_settings-4.3.tres"), "w") as f:
+              f.write("[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\n")
+              f.write(f"export/android/android_sdk_path = \"{sdk}\"\n")
+              f.write(f"export/android/debug_keystore = \"{ws}/debug.keystore\"\n")
+              f.write("export/android/debug_keystore_user = \"androiddebugkey\"\n")
+              f.write("export/android/debug_keystore_pass = \"android\"\n")
 
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/debug_keystore = "$GITHUB_WORKSPACE/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
-
-          cat <<EOF > export_presets.cfg
-          [preset.0]
-
-          name="Android"
-          platform="Android"
-          runnable=true
-          export_filter="all_resources"
-          include_filter="*.json"
-          export_path="build/ArcaneCardsTD.apk"
-
-          [preset.0.options]
-
-          gradle_build/use_gradle_build=false
-          gradle_build/export_format=0
-          architectures/armeabi-v7a=true
-          architectures/arm64-v8a=true
-          package/unique_name="com.arcanecards.towerdefense"
-          package/name="Arcane Cards TD"
-          package/signed=true
-          keystore/debug="$GITHUB_WORKSPACE/debug.keystore"
-          keystore/debug_user="androiddebugkey"
-          keystore/debug_password="android"
-          keystore/release="$GITHUB_WORKSPACE/debug.keystore"
-          keystore/release_user="androiddebugkey"
-          keystore/release_password="android"
-          screen/immersive_mode=true
-          EOF
+          with open("export_presets.cfg", "w") as f:
+              f.write("[preset.0]\n\n")
+              f.write("name=\"Android\"\n")
+              f.write("platform=\"Android\"\n")
+              f.write("runnable=true\n")
+              f.write("dedicated_server=false\n")
+              f.write("custom_features=\"\"\n")
+              f.write("export_filter=\"all_resources\"\n")
+              f.write("include_filter=\"*.json\"\n")
+              f.write("exclude_filter=\"\"\n")
+              f.write("export_path=\"build/ArcaneCardsTD.apk\"\n")
+              f.write("encryption_include_filters=\"\"\n")
+              f.write("encryption_exclude_filters=\"\"\n")
+              f.write("encrypt_pck=false\n")
+              f.write("encrypt_directory=false\n\n")
+              f.write("[preset.0.options]\n\n")
+              f.write("custom_template/debug=\"\"\n")
+              f.write("custom_template/release=\"\"\n")
+              f.write("gradle_build/use_gradle_build=false\n")
+              f.write("gradle_build/export_format=0\n")
+              f.write("architectures/armeabi-v7a=true\n")
+              f.write("architectures/arm64-v8a=true\n")
+              f.write("version/code=1\n")
+              f.write("version/name=\"1.0.0\"\n")
+              f.write("package/unique_name=\"com.arcanecards.towerdefense\"\n")
+              f.write("package/name=\"Arcane Cards TD\"\n")
+              f.write("package/signed=true\n")
+              f.write(f"keystore/debug=\"{ws}/debug.keystore\"\n")
+              f.write("keystore/debug_user=\"androiddebugkey\"\n")
+              f.write("keystore/debug_password=\"android\"\n")
+              f.write(f"keystore/release=\"{ws}/debug.keystore\"\n")
+              f.write("keystore/release_user=\"androiddebugkey\"\n")
+              f.write("keystore/release_password=\"android\"\n")
+              f.write("screen/immersive_mode=true\n")
+              f.write("screen/support_small=true\n")
+              f.write("screen/support_normal=true\n")
+              f.write("screen/support_large=true\n")
+              f.write("screen/support_xlarge=true\n")
+          '
 
       - name: Export APK
         run: |
           mkdir -p build
           godot --headless --import --quit || true
-          godot --headless --verbose --export-debug "Android" build/ArcaneCardsTD.apk
+          godot --headless --export-debug "Android" build/ArcaneCardsTD.apk
           ls -lh build/ArcaneCardsTD.apk
 
       - name: Upload ArcaneCardsTD.apk
