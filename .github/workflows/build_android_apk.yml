@@ -29,17 +29,53 @@ jobs:
           unzip -q templates.tpz -d /tmp/templates
           mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
 
-      - name: Generate Keystore & Configure Android SDK
+      - name: Configure Keystore & Export Presets
         run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore "$GITHUB_WORKSPACE/debug.keystore" -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
           mkdir -p ~/.config/godot
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_HOME" "$GITHUB_WORKSPACE" > ~/.config/godot/editor_settings-4.3.tres
+          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+          cat <<EOF > export_presets.cfg
+          [preset.0]
+
+          name="Android"
+          platform="Android"
+          runnable=true
+          export_filter="all_resources"
+          include_filter="*.json"
+          export_path="build/ArcaneCardsTD.apk"
+
+          [preset.0.options]
+
+          gradle_build/use_gradle_build=false
+          gradle_build/export_format=0
+          architectures/armeabi-v7a=true
+          architectures/arm64-v8a=true
+          package/unique_name="com.arcanecards.towerdefense"
+          package/name="Arcane Cards TD"
+          package/signed=true
+          keystore/debug="$GITHUB_WORKSPACE/debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
+          keystore/release="$GITHUB_WORKSPACE/debug.keystore"
+          keystore/release_user="androiddebugkey"
+          keystore/release_password="android"
+          screen/immersive_mode=true
+          EOF
 
       - name: Export APK
         run: |
           mkdir -p build
           godot --headless --import --quit || true
-          godot --headless --export-release "Android" build/ArcaneCardsTD.apk
+          godot --headless --verbose --export-debug "Android" build/ArcaneCardsTD.apk
           ls -lh build/ArcaneCardsTD.apk
 
       - name: Upload ArcaneCardsTD.apk
