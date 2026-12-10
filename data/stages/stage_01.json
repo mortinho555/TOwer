@@ -1,0 +1,31 @@
+{
+  "stage_id": 1,
+  "name": "Clareira dos Ecos",
+  "total_waves": 50,
+  "boss_milestones": {
+    "25": {
+      "boss_id": "boss_forest_golem",
+      "hp_scale": 3.5
+    },
+    "50": {
+      "boss_id": "boss_ancient_treant",
+      "hp_scale": 6.0
+    }
+  },
+  "wave_templates": [
+    {
+      "wave_range": [
+        1,
+        50
+      ],
+      "enemy_pool": [
+        "goblin_scout",
+        "armored_beetle",
+        "forest_wisp"
+      ],
+      "base_count": 7,
+      "count_growth_per_wave": 2,
+      "spawn_interval": 0.75
+    }
+  ]
+}
